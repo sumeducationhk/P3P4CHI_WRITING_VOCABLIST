@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>小學中級字詞造句節日大冒險 | Sum's Education 童你童心</title>
+<meta name="description" content="小學中級字詞造句節日大冒險｜寫人、寫景、寫物、說理四大西方節日篇章，共 20 個互動關卡與密室逃脫（Sum's Education 童你童心）">
+<meta property="og:title" content="小學中級字詞造句節日大冒險 | Sum's Education 童你童心">
+<meta property="og:description" content="小學中級字詞與造句互動遊戲：聖誕、復活節、馬戲團、新年四大節日主題，20 個關卡及密室逃脫！">
+<meta property="og:type" content="website">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ff2a6d' stroke='%23fde047' stroke-width='4'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle'%3E%F0%9F%8E%AA%3C/text%3E%3C/svg%3E">
 <style>
   /* ================= CORE RESET & TYPOGRAPHY ================= */
@@ -11,7 +15,7 @@
   html, body {
     margin: 0; padding: 0;
     min-height: 100vh;
-    font-family: 'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', 'Hiragino Sans GB', system-ui, -apple-system, sans-serif;
+    font-family: 'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', 'Hiragino Sans GB', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
     font-size: 16px;
     line-height: 1.5;
     color: #fff;
@@ -1494,7 +1498,9 @@ function getAudioContext() {
     bgmMasterGain.connect(audioCtx.destination);
   }
   if (audioCtx.state === 'suspended') {
-    audioCtx.resume().catch(() => {});
+    audioCtx.resume().then(() => {
+      if (state.bgmOn && bgmState.playing && !document.hidden) bgmSchedulerTick();
+    }).catch(() => {});
   }
   return audioCtx;
 }
@@ -1677,20 +1683,33 @@ function toggleBgm() {
 }
 
 function unlockAudioOnFirstGesture() {
-  if (bgmState.unlocked) return;
+  const ctx = getAudioContext();
   bgmState.unlocked = true;
   if (state.bgmOn && !document.hidden) {
     startBgmLoop();
   }
+  if (ctx && ctx.state === 'running') {
+    window.removeEventListener('pointerdown', unlockAudioOnFirstGesture);
+    window.removeEventListener('touchstart', unlockAudioOnFirstGesture);
+    window.removeEventListener('click', unlockAudioOnFirstGesture);
+    window.removeEventListener('keydown', unlockAudioOnFirstGesture);
+  }
 }
-window.addEventListener('pointerdown', unlockAudioOnFirstGesture, { once: true });
-window.addEventListener('keydown', unlockAudioOnFirstGesture, { once: true });
+window.addEventListener('pointerdown', unlockAudioOnFirstGesture, { passive: true });
+window.addEventListener('touchstart', unlockAudioOnFirstGesture, { passive: true });
+window.addEventListener('click', unlockAudioOnFirstGesture);
+window.addEventListener('keydown', unlockAudioOnFirstGesture);
+document.addEventListener('WeixinJSBridgeReady', unlockAudioOnFirstGesture, false);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     stopBgmLoop();
   } else if (state.bgmOn && bgmState.unlocked) {
     startBgmLoop();
   }
+});
+window.addEventListener('pagehide', () => stopBgmLoop());
+window.addEventListener('pageshow', () => {
+  if (state.bgmOn && bgmState.unlocked && !document.hidden) startBgmLoop();
 });
 
 /* =====================================================================
